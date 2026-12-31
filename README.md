@@ -14,7 +14,7 @@ Turns a client's vague message into a brief that both sides have agreed to. Buil
 | Pages | React and TypeScript, built with Vite (`src/`) |
 | Server code | Cloudflare Pages Functions (`functions/`, `server/`) |
 | Database | Cloudflare D1 (`migrations/`) |
-| AI | GLM-4.7-Flash on Cloudflare Workers AI (`server/ai.ts`) |
+| AI | GLM-4.7-Flash on Cloudflare Workers AI, with Gemma 4 26B as backup (`server/ai.ts`) |
 
 The AI only suggests. `shared/rules.ts` then decides, in plain code:
 
@@ -22,7 +22,7 @@ The AI only suggests. `shared/rules.ts` then decides, in plain code:
 - **Vague-word rule:** wording such as "maybe", "ASAP" or "modern" blocks Confirmed, even if the AI cut the quote short.
 - **Missing-topic rule:** deliverables, content, deadline, budget, rounds of changes and what counts as finished are always listed.
 
-If the AI is slow or down, `shared/basic-sort.ts` sorts the message by copying the client's own sentences, and the page says so. The database itself refuses changes to the original message and to locked versions.
+If both models fail, `shared/basic-sort.ts` sorts the message by copying the client's own sentences, and the page says so. The database itself refuses changes to the original message and to locked versions.
 
 ## Run it
 

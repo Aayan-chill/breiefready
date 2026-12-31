@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Point } from '../shared/types';
 import { NOT_SURE, applyAnswer, applyRules, checkPoint, checklist, findQuote, toAsk, vagueWords } from '../shared/rules';
 import { basicSort } from '../shared/basic-sort';
 import { demoPoints } from '../server/demo';
-import { basicExtra, readPoints } from '../server/ai';
+import { ask, basicExtra, readPoints } from '../server/ai';
 
 const MSG = "Hi, need a modern website for my bakery. Home, menu and contact page. Online ordering also maybe. Need it ASAP, before 14 Feb if possible. I'll send the photos.";
 const pt = (o: Partial<Point>): Point => ({ id: 'x', topic: 'deliverables', label: 'L', text: 'T', status: 'confirmed', source: null, question: '', options: [], ask: true, flags: [], edited: false, ...o });
@@ -107,4 +107,22 @@ it('a “No” answer is settled but is not something to deliver', () => {
 it('demo passes the rules', () => {
   expect(demoPoints().filter((p) => p.status === 'confirmed').length).toBe(2);
   expect(toAsk(demoPoints()).length).toBe(7);
+});
+
+describe('AI backup', () => {
+  const go = (run: (m: string) => Promise<unknown>) => { const calls: string[] = []; return { calls, p: ask({ run: (m: string) => { calls.push(m); return run(m); } } as any, 's', 'u', {}, (r) => { if (!r.ok) throw new Error('bad'); return r.from; }) }; };
+  const good = (from: string) => ({ response: { ok: true, from } });
+  it('uses one model when the first answers well', async () => { const x = go(async () => good('a')); expect(await x.p).toBe('a'); expect(x.calls.length).toBe(1); });
+  it('moves to the second model on an error or a bad reply', async () => {
+    for (const first of [async () => { throw new Error('down'); }, async () => ({ response: 'not json' }), async () => ({ response: { ok: false } })]) { let n = 0; const x = go(() => (n++ ? Promise.resolve(good('b')) : first())); expect(await x.p).toBe('b'); }
+  });
+  it('gives up when both fail', async () => { await expect(go(async () => { throw new Error('down'); }).p).rejects.toThrow('down'); });
+  it('starts the second when the first is slow, and stops waiting in the end', async () => {
+    vi.useFakeTimers();
+    let n = 0; const x = go(() => (n++ ? Promise.resolve(good('b')) : new Promise(() => {})));
+    await vi.advanceTimersByTimeAsync(6100); expect(await x.p).toBe('b');
+    const y = go(() => new Promise(() => {})); const end = expect(y.p).rejects.toThrow('too long');
+    await vi.advanceTimersByTimeAsync(29000); await end;
+    vi.useRealTimers();
+  });
 });
