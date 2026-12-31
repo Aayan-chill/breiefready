@@ -2,7 +2,7 @@
 import type { Point, Topic } from './types';
 import { REQUIRED, applyRules, findQuote, vagueWords } from './rules';
 
-const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
+const MONTH = '(?:jan|feb|mar|apr|may(?!be)|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
 const DAY = '(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|tonight|today|kal|month end|end of (?:the )?month|next (?:week|month)|this (?:week|weekend|month)';
 /** Topics where a short piece of the sentence is enough. */
 const PIECES: [Topic, string, RegExp][] = [

@@ -4,7 +4,7 @@ import { NOT_SURE, TOPIC_NAMES, applyRules, checklist, cleanText, isOpen, vagueW
 const MODEL = '@cf/zai-org/glm-4.7-flash';
 const TOPICS = Object.keys(TOPIC_NAMES) as Topic[];
 
-const SORT_PROMPT = `You help a freelancer sort one message from a client. List every separate point about the project.
+export const SORT_PROMPT = `You help a freelancer sort one message from a client. List every separate point about the project.
 
 Return JSON: {"title": string, "points": [{"topic","label","text","status","quote","question","options"}]}
 
@@ -39,7 +39,7 @@ Example message: "Hello! I want a poster for our college fest, A3 size. Somethin
 Example output: {"title":"College fest poster","points":[{"topic":"deliverables","label":"Fest poster","text":"One A3 poster for the college fest.","status":"confirmed","quote":"a poster for our college fest, A3 size","question":"","options":[]},{"topic":"style","label":"Style","text":"The client wants it colourful.","status":"unclear","quote":"Something colourful","question":"Can you share a poster whose colours you like?","options":[]},{"topic":"deadline","label":"Deadline","text":"Needed by 5 March.","status":"confirmed","quote":"Need by 5 March","question":"","options":[]},{"topic":"deliverables","label":"Instagram version","text":"The client may want an Instagram version.","status":"unclear","quote":"an Instagram version, not sure though","question":"Should an Instagram version be included?","options":["Yes, include it","No"]},{"topic":"content","label":"Event details","text":"","status":"missing","quote":"","question":"Can you send the event name, date, venue and logos to print?","options":[]}]}`;
 
 const str = { type: 'string' };
-const SORT_SCHEMA = {
+export const SORT_SCHEMA = {
   type: 'object', required: ['title', 'points'],
   properties: {
     title: str,
@@ -93,10 +93,12 @@ export function readPoints(raw: any, request: string): Point[] {
 }
 
 export async function sortRequest(ai: Ai, request: string): Promise<{ title: string; points: Point[] }> {
+  // 25 seconds in all. A garbled reply gets another try if there is time. After that, the basic rules take over.
+  const until = Date.now() + 25000;
   let last: unknown;
-  for (const ms of [22000, 14000]) {
+  for (let i = 0; i < 3 && until - Date.now() > 8000; i++) {
     try {
-      const raw = await ask(ai, SORT_PROMPT, `Client's message:\n<message>\n${request}\n</message>`, SORT_SCHEMA, ms);
+      const raw = await ask(ai, SORT_PROMPT, `Client's message:\n<message>\n${request}\n</message>`, SORT_SCHEMA, until - Date.now());
       return { title: cleanText(raw.title, 60), points: readPoints(raw, request) };
     } catch (e) { last = e; }
   }

@@ -19,7 +19,7 @@ export function Order({ k }: { k: string }) {
   if (order.sortedBy === 'none') return (
     <Shell><div className="sorting">
       <h1>{error ? 'The message is saved, but not sorted yet' : 'Reading the message'}</h1>
-      {error ? <><Notice kind="error">{error.message}</Notice><button className="btn primary" onClick={() => run('sort')}>Try again</button></> : <><div className="bar" role="progressbar" aria-label="Sorting" /><p>This usually takes about 10 seconds. The AI suggests how to sort it, then fixed rules check every quote against the original.</p></>}
+      {error ? <><Notice kind="error">{error.message}</Notice><button className="btn primary" onClick={() => run('sort')}>Try again</button></> : <><div className="bar" role="progressbar" aria-label="Sorting" /><p>This usually takes 5 to 20 seconds. The AI suggests how to sort it, then fixed rules check every quote against the original.</p></>}
       <Original text={order.request} points={[]} />
     </div></Shell>
   );

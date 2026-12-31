@@ -7,14 +7,16 @@ type Run = (action: string, body?: unknown) => Promise<boolean>;
 
 export function Client({ k }: { k: string }) {
   const { order, error, busy, gone, run, clearError } = useOrder('c', k);
-  const [skip, setSkip] = useState(0);
+  const [choice, setChoice] = useState<{ n: number; ask: boolean } | null>(null);
   if (gone) return <Gone />;
   if (!order) return <Shell>{error ? <div className="empty"><Notice kind="error">{error.message}</Notice><button className="btn" onClick={() => location.reload()}>Try again</button></div> : <p className="loading">Opening the brief…</p>}</Shell>;
   const cur = order.versions.at(-1)!;
   const deal = order.versions.find((v) => v.n === order.agreedVersion);
   const closed = order.stage === 'delivered' || order.stage === 'accepted';
   const pending = !cur.locked_at && !closed;
-  const asking = pending && !cur.client_agreed_at && skip !== cur.n && toAsk(cur.points).length > 0;
+  // After the client answers, show them the result. They can still go back to anything they skipped.
+  const wantsAsk = choice?.n === cur.n ? choice.ask : cur.made_by === 'freelancer';
+  const asking = pending && !cur.client_agreed_at && wantsAsk && toAsk(cur.points).length > 0;
   const sample = order.handovers.find((h) => h.kind === 'sample' && !h.result);
   const delivery = order.handovers.filter((h) => h.kind === 'delivery').at(-1);
   return (
@@ -28,7 +30,7 @@ export function Client({ k }: { k: string }) {
         {order.stage === 'delivered' && delivery && deal && <Review key={delivery.id} order={order} deal={deal} run={run} busy={busy} />}
         {order.stage === 'accepted' && delivery && <Notice kind="good"><strong>You accepted this work</strong> on {when(delivery.replied_at!)}.<WorkLink h={delivery} /></Notice>}
         {sample && (order.stage === 'agreed' || order.stage === 'in_progress') && <Sample key={sample.id} order={order} run={run} busy={busy} />}
-        {asking ? <Ask key={cur.n} v={cur} run={run} busy={busy} skip={() => { setSkip(cur.n); scrollTo(0, 0); }} /> : pending && <AgreeTo key={cur.n} order={order} v={cur} run={run} busy={busy} back={toAsk(cur.points).length ? () => setSkip(0) : undefined} />}
+        {asking ? <Ask key={cur.n} v={cur} run={run} busy={busy} skip={() => { setChoice({ n: cur.n, ask: false }); scrollTo(0, 0); }} /> : pending && <AgreeTo key={cur.n} order={order} v={cur} run={run} busy={busy} back={toAsk(cur.points).length ? () => { setChoice({ n: cur.n, ask: true }); scrollTo(0, 0); } : undefined} />}
         {deal && <section className="card"><h2>What you both agreed</h2><p><span className="pill good">Version {deal.n} locked</span> {when(deal.locked_at!)}</p>{!closed && <p className="quiet">{order.stage === 'agreed' ? 'The freelancer has not started yet.' : 'The freelancer is working on it.'} You can open this link any time to see the stage.</p>}<Brief points={deal.points} side="c" /></section>}
         <details className="card"><summary>Your original message</summary><Original text={order.request} points={[]} /></details>
         <details className="card"><summary>History and changes</summary><History order={order} side="c" /><DeleteOrder order={order} run={run} busy={busy} /></details>

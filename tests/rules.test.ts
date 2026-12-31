@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../shared/types';
-import { NOT_SURE, applyAnswer, applyRules, checkPoint, findQuote, toAsk, vagueWords } from '../shared/rules';
+import { NOT_SURE, applyAnswer, applyRules, checkPoint, checklist, findQuote, toAsk, vagueWords } from '../shared/rules';
 import { basicSort } from '../shared/basic-sort';
 import { demoPoints } from '../server/demo';
 import { basicExtra, readPoints } from '../server/ai';
@@ -96,6 +96,12 @@ describe('sorting without the AI', () => {
   });
   it('copes with odd input', () => { for (const s of ['hi', '????', 'x'.repeat(4000), '\n\n.', '😀😀😀']) expect(basicSort(s).length).toBeGreaterThan(4); });
   it('never claims a request is extra', () => expect(basicExtra('add a blog', demoPoints()).suggestion).toBe('unsure'));
+});
+
+it('a “No” answer is settled but is not something to deliver', () => {
+  const p = applyAnswer(pt({ status: 'unclear', question: 'Blog?' }), { id: 'a', answer: 'No' });
+  expect(p.status).toBe('confirmed');
+  expect(checklist([p])).toEqual([]);
 });
 
 it('demo passes the rules', () => {

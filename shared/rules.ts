@@ -67,7 +67,7 @@ const HEDGES = ['maybe', 'may be', 'perhaps', 'possibly', 'probably', 'if possib
 /** Words that mean different things to different people. They count only inside the quote itself. */
 const FUZZY = ['asap', 'as soon as possible', 'soon', 'urgent', 'urgently', 'quickly', 'quick', 'modern', 'simple', 'clean', 'nice', 'cool', 'good', 'great', 'best', 'better',
   'attractive', 'beautiful', 'professional', 'premium', 'classy', 'trendy', 'stylish', 'aesthetic', 'minimal', 'catchy', 'fancy', 'basic', 'standard', 'normal',
-  'some', 'few', 'several', 'couple of', 'cheap', 'affordable', 'reasonable', 'low budget', 'small budget', 'flexible', 'whatever', 'anything', 'stuff', 'as needed',
+  'some', 'few', 'several', 'couple of', 'cheap', 'affordable', 'reasonable', 'low budget', 'small budget', 'flexible', 'next month', 'whatever', 'anything', 'stuff', 'as needed',
   'user friendly', 'user-friendly', 'high quality', 'eye-catching',
   'jaldi', 'jald', 'accha', 'acha', 'achha', 'badhiya', 'mast', 'sasta', 'thoda', 'thode', 'kuch', 'जल्दी', 'अच्छा', 'बढ़िया', 'थोड़ा', 'कुछ'];
 
@@ -170,6 +170,7 @@ export const isOpen = (p: Point) => p.status === 'unclear' || p.status === 'miss
 export const toAsk = (points: Point[]) => points.filter((p) => isOpen(p) && p.ask && p.question).sort(byImportance);
 /** What the client checks at delivery: settled deliverables, including the freelancer's once both have agreed. */
 export const checklist = (points: Point[]) => {
-  const settled = points.filter((p) => !isOpen(p));
+  // An answer such as "No" settles a point but leaves nothing to deliver.
+  const settled = points.filter((p) => !isOpen(p) && !(p.source?.kind === 'answer' && /^(?:no|nope|nahi|nahin|not needed)(?![\p{L}\p{N}])/iu.test(p.source.quote)));
   return settled.filter((p) => p.topic !== 'budget' && p.topic !== 'content' && p.topic !== 'revisions' && p.topic !== 'deadline');
 };
