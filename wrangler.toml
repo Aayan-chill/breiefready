@@ -1,0 +1,12 @@
+name = "briefready"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "briefready"
+database_id = "19773db6-163c-4ef5-98d6-2dc70d52c36d"
+migrations_dir = "migrations"
+
+[ai]
+binding = "AI"
